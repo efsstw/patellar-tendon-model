@@ -149,7 +149,7 @@ html:lang(en) #slide .legcol .hd .tag{display:block;margin:0;line-height:1.2}
 </div>
 
 <section class="ex" id="ex" hidden>
-<h2 class="med" style="font-size:18px;margin:0" data-i18n="exH">帶入納入研究報告的峰值膝伸展力矩</h2>
+<h2 class="med" style="font-size:18px;margin:0" data-i18n="exH">帶入納入研究報告的膝角與峰值膝伸展力矩</h2>
 <div class="exbtns" id="exbtns"></div>
 <div id="rep" aria-live="polite"></div>
 </section>
@@ -161,7 +161,7 @@ html:lang(en) #slide .legcol .hd .tag{display:block;margin:0;line-height:1.2}
 <li><span class="k">看到</span>落地研究用同一條式子：Edwards 2012 PDF p.2、Garcia 2022 PDF p.4 式 (1) 與 p.9（文獻 27＝Herzog 與 Read）、Adams 2020 PDF p.6 圖 4。Scattone Silva 2024 PDF p.5 式 1 用另一條影像資料的三次式（照式 1 算：約 26° 最長 5.15 公分、約 109° 最短 3.83 公分），本頁沒有用它。</li>
 <li><span class="k inf">推論</span>F（倍體重）＝M（牛頓米／公斤）÷（r（公尺）× 9.81）。淨膝力矩沒有扣掉膕旁肌與腓腸肌的屈膝力矩，可能低估髕腱力（Edwards 2012 PDF p.8）。</li>
 <li><span class="k inf">推論</span>示意圖的髕腱走向照 Herzog 與 Read 圖 2a（p.216）五具的大致走勢畫：伸直時往前上方斜約 14°，約 80° 時與脛骨平行，再屈就往後斜；力臂長度照迴歸式，骨頭大小只是示意。</li>
-<li>研究例子：Garcia 2022 力矩 PDF p.7 表 2、髕腱力 PDF p.6 表 1（逆動力學）；Adams 2020 PDF p.6 表 1，力矩單位原文印成 N/kg，這裡當牛頓米／公斤讀（推論）。峰值力矩與峰值髕腱力不一定同一瞬間，公式不必剛好重現研究值。本頁不連網、不載入外部字型與程式。</li>
+<li>研究例子：Garcia 2022 力矩與膝角 PDF p.7 表 2、髕腱力 PDF p.6 表 1（逆動力學）；Adams 2020 力矩與髕腱力 PDF p.6 表 1、膝角 PDF p.7 表 2，力矩單位原文印成 N/kg，這裡當牛頓米／公斤讀（推論）。兩篇都沒報峰值當下的膝角，例子用的是觸地時的膝屈角：Garcia 表 2 寫明「at IC」（觸地＝垂直地面反作用力超過 10 N，p.5）；Adams 表 2 的列名寫 displacement，方法（p.6）寫著陸期開始，當成觸地角是推論。峰值力矩與峰值髕腱力不一定同一瞬間，公式不必剛好重現研究值。本頁不連網、不載入外部字型與程式。</li>
 </ol>
 </section>
 </div>
@@ -179,16 +179,21 @@ html:lang(en) #slide .legcol .hd .tag{display:block;margin:0;line-height:1.2}
 </div>
 </div>
 
-<!-- STUDIES（可拔）：納入研究報告的峰值；刪掉整段，例子區就不出現，其餘照常。who、cond、src 各帶中英兩種（英文用詞照 SR 全文英文版） -->
+<!-- STUDIES（可拔）：納入研究報告的峰值與膝角；刪掉整段，例子區就不出現，其餘照常。who、cond、src、angAt 各帶中英兩種（英文用詞照 SR 全文英文版）。
+     M 峰值膝伸展力矩（牛頓米／公斤）、F 原文報的峰值髕腱力（倍體重）、ang 原文報的膝屈角（度，照原文位數）、angAt 這個角度是哪個時刻。兩篇都沒報峰值當下的膝角，只報觸地角。 -->
 <script>
 window.PT_STUDIES = (() => {
-  const garcia = { who:{ zh:"Garcia 等 2022", en:"Garcia et al. (2022)" }, n:15, src:{ zh:"力矩 PDF p.7 表 2；髕腱力 PDF p.6 表 1（逆動力學）", en:"moment PDF p.7 Table 2; patellar tendon force PDF p.6 Table 1 (inverse dynamics)" } };
-  const adams = { who:{ zh:"Adams 等 2020", en:"Adams et al. (2020)" }, n:12, src:{ zh:"PDF p.6 表 1；力矩單位原文印 N/kg", en:"PDF p.6 Table 1; moment unit printed as N/kg in the original" } };
+  const garcia = { who:{ zh:"Garcia 等 2022", en:"Garcia et al. (2022)" }, n:15,
+    src:{ zh:"力矩與膝角 PDF p.7 表 2；髕腱力 PDF p.6 表 1（逆動力學）", en:"moment and knee angle PDF p.7 Table 2; patellar tendon force PDF p.6 Table 1 (inverse dynamics)" },
+    angAt:{ zh:"觸地瞬間的膝屈角，不是峰值當下", en:"knee flexion at initial contact, not at the peak" } };
+  const adams = { who:{ zh:"Adams 等 2020", en:"Adams et al. (2020)" }, n:12,
+    src:{ zh:"力矩與髕腱力 PDF p.6 表 1，力矩單位原文印 N/kg；膝角 PDF p.7 表 2", en:"moment and patellar tendon force PDF p.6 Table 1, moment unit printed as N/kg; knee angle PDF p.7 Table 2" },
+    angAt:{ zh:"著陸期開始（觸地）的膝屈角，不是峰值當下", en:"knee flexion at the start of the landing phase (initial contact), not at the peak" } };
   return [
-    { ...garcia, id:"garcia-vjl", cond:{ zh:"垂直跳落地", en:"Vertical jump landing" }, M:1.98, F:4.04 },
-    { ...garcia, id:"garcia-fjl", cond:{ zh:"向前跳落地", en:"Forward jump landing" }, M:2.44, F:5.03 },
-    { ...adams, id:"adams-drop", cond:{ zh:"下箱落地", en:"Drop landing" }, M:2.31, F:4.98 },
-    { ...adams, id:"adams-spike", cond:{ zh:"扣球跳", en:"Spike jump" }, M:3.62, F:7.06 }
+    { ...garcia, id:"garcia-vjl", cond:{ zh:"垂直跳落地", en:"Vertical jump landing" }, M:1.98, F:4.04, ang:23.1 },
+    { ...garcia, id:"garcia-fjl", cond:{ zh:"向前跳落地", en:"Forward jump landing" }, M:2.44, F:5.03, ang:25.5 },
+    { ...adams, id:"adams-drop", cond:{ zh:"下箱落地", en:"Drop landing" }, M:2.31, F:4.98, ang:30.88 },
+    { ...adams, id:"adams-spike", cond:{ zh:"扣球跳", en:"Spike jump" }, M:3.62, F:7.06, ang:24.87 }
   ];
 })();
 </script>
@@ -205,10 +210,12 @@ window.PT_STR = {
     longest:(v, a) => `最長 ${v}（約 ${a}°）`, shortest:(v, a) => `最短 ${v}（約 ${a}°）`, fMin:v => `最小 ${v}`, fMax:v => `最大 ${v}`,
     c2m:M => `膝伸展力矩 ${M} 牛頓米／公斤`,
     bones:{ femur:"股骨", knee:"膝關節中心", tibia:"脛骨", patella:"髕骨" },
-    repHint:"點一個條件：把該研究報告的峰值膝伸展力矩帶進 M，和研究報告的峰值髕腱力對照。",
+    repHint:"點一個條件：膝角跳到該研究報告的角度、M 換成該研究的峰值膝伸展力矩，對照模型算出的髕腱力和原文報的峰值髕腱力。",
     inRange:"落在", outRange:"不在",
-    rep:(e, M, F, t, Ft, lo, hi, inside) => `<b>${e.who}・${e.cond}</b>（${e.n} 人）：峰值膝伸展力矩 <span class="cM">${M}</span>、峰值髕腱力 <b class="cF">${F}</b> 倍體重 <span class="pg">（${e.src}）</span><br>` +
-      `公式在 ${t}° 得 <b class="cF">${Ft}</b> 倍體重；0–120° 之間是 ${lo}–${hi}，研究值${inside}這個範圍內。<span class="pg">原文沒報峰值當下的膝角。</span>`,
+    rep:(e, v) => `<b>${e.who}・${e.cond}</b>（${e.n} 人）<span class="pg">（${e.src}）</span><br>` +
+      `膝角 <b>${v.t}°</b>（${e.angAt}）；峰值膝伸展力矩 <span class="cM">${v.M}</span> 牛頓米／公斤<br>` +
+      `髕腱力：模型用 Herzog 與 Read 力臂算出 <b class="cF">${v.Fm}</b> 倍體重｜原文報的峰值 <b class="cF">${v.F}</b> 倍體重<br>` +
+      `<span class="pg">${v.same ? "" : "兩者不同：原文可能用不同的力臂或模型；峰值力矩、峰值髕腱力與這個膝角也不一定在同一瞬間。"}模型在 0–120° 之間是 ${v.lo}–${v.hi}，原文值${v.inside}這個範圍內。</span>`,
     sUnit:M => `膝伸展力矩固定 ${M} 牛頓米／公斤；倍體重：F ＝ M ÷（r 換成公尺 × 9.81）`,
     sHead:(t, tag) => `膝角約 ${t}°<span class="tag">${tag}</span>`, sLong:"力臂最長", sShort:"力臂最短",
     sNums:(r, F) => `力臂 <b class="cr">${r}</b> 公分<br>髕腱力 <b class="cF">${F}</b> 倍體重`,
@@ -231,13 +238,13 @@ window.PT_STR = {
     eqNote:"r in metres; g = 9.81 m/s², and dividing by g gives body weights. Using the displayed r on a calculator may differ by 0.01 in the last digit (the F shown uses the unrounded r).",
     c1H:"Moment arm vs knee angle<small>Herzog and Read 1993, Table 2</small>", c1Aria:"Curve of moment arm against knee angle",
     c2H:"Patellar tendon force vs knee angle", c2Aria:"Curve of patellar tendon force against knee angle at the same knee extension moment",
-    exH:"Plug in the peak knee extension moments reported by included studies",
+    exH:"Plug in the knee angles and peak knee extension moments reported by included studies",
     srcH:`Sources and limitations <span class="k">Verified</span>checked against the original <span class="k inf">Inference</span>how this page reads it`,
     srcList:`<li><span class="k">Verified</span>Moment arm regression: Herzog W, Read LJ. Lines of action and moment arms of the major force-carrying structures crossing the human knee joint. <i>J Anat</i> 1993;182:213–230. Table 2 (p.226), PT row: r (cm) = 4.71 + 0.0420θ − 0.896×10⁻³θ² + 0.447×10⁻⁵θ³, where θ is the knee angle (degrees), r² = 0.92; the original states that the moment arm is largest at about 30° (p.226). Knee angles were measured from about 0° (full extension) to 130° (p.214); 5 cadavers, mean age 79.2 years, with the regression based on specimen 5 only (p.214–215); the moment arm was measured to the lateral tibiofemoral contact point (p.215).</li>` +
       `<li><span class="k">Verified</span>Landing studies use the same equation: Edwards 2012 PDF p.2; Garcia 2022 PDF p.4 Eq. (1) and p.9 (reference 27 = Herzog and Read); Adams 2020 PDF p.6 Fig. 4. Scattone Silva 2024 PDF p.5 Eq. 1 uses a different cubic fitted to imaging data (by Eq. 1: longest 5.15 cm at about 26°, shortest 3.83 cm at about 109°); this page does not use it.</li>` +
       `<li><span class="k inf">Inference</span>F (BW) = M (N·m/kg) ÷ (r (m) × 9.81). The net knee moment does not include the knee flexion moments produced by the hamstrings and gastrocnemius, which may underestimate patellar tendon force (Edwards 2012 PDF p.8).</li>` +
       `<li><span class="k inf">Inference</span>The schematic draws the patellar tendon direction from the general trend of the five specimens in Herzog and Read Fig. 2a (p.216): tilted forward and upward by about 14° at full extension, parallel to the tibia at about 80°, and tilted backward with further flexion. The moment arm length follows the regression equation; bone sizes are schematic only.</li>` +
-      `<li>Study examples: Garcia 2022, moment PDF p.7 Table 2 and patellar tendon force PDF p.6 Table 1 (inverse dynamics); Adams 2020 PDF p.6 Table 1, where the moment unit is printed as N/kg and is read here as N·m/kg (inference). Peak moment and peak patellar tendon force may not occur at the same instant, so the formula need not reproduce the study values exactly. This page works offline and loads no external fonts or scripts.</li>`,
+      `<li>Study examples: Garcia 2022, moment and knee angle PDF p.7 Table 2 and patellar tendon force PDF p.6 Table 1 (inverse dynamics); Adams 2020, moment and patellar tendon force PDF p.6 Table 1 and knee angle PDF p.7 Table 2, where the moment unit is printed as N/kg and is read here as N·m/kg (inference). Neither study reported the knee angle at the peak, so the examples use knee flexion at initial contact: Garcia Table 2 states "at IC" (initial contact = vertical ground reaction force above 10 N, p.5); Adams Table 2 labels the row a displacement while the methods (p.6) say the start of the landing phase, so reading it as the initial contact angle is an inference. Peak moment and peak patellar tendon force may not occur at the same instant, so the formula need not reproduce the study values exactly. This page works offline and loads no external fonts or scripts.</li>`,
     sC1:"Moment arm (cm) vs knee angle",
     sSrc:"Moment arm: Herzog and Read (1993), Table 2 | Not to scale | Scan the QR code to try",
     eqNum:(M, r, F) => `= <span class="cM">${M}</span> ÷ (<span class="cr">${r}</span> × 9.81) ≈ <b class="cF">${F}</b> BW`,
@@ -246,10 +253,12 @@ window.PT_STR = {
     longest:(v, a) => `Longest ${v} (about ${a}°)`, shortest:(v, a) => `Shortest ${v} (about ${a}°)`, fMin:v => `Min ${v}`, fMax:v => `Max ${v}`,
     c2m:M => `knee extension moment ${M} N·m/kg`,
     bones:{ femur:"Femur", knee:"Knee joint\ncenter", tibia:"Tibia", patella:"Patella" },
-    repHint:"Pick a condition: its reported peak knee extension moment goes into M, to compare with the reported peak patellar tendon force.",
+    repHint:"Pick a condition: the knee angle jumps to the angle the study reported and M takes its peak knee extension moment, to compare the model's patellar tendon force with the reported peak.",
     inRange:"within", outRange:"outside",
-    rep:(e, M, F, t, Ft, lo, hi, inside) => `<b>${e.who}, ${e.cond}</b> (${e.n} participants): peak knee extension moment <span class="cM">${M}</span>, peak patellar tendon force <b class="cF">${F}</b> BW <span class="pg">(${e.src})</span><br>` +
-      `The formula gives <b class="cF">${Ft}</b> BW at ${t}°; across 0–120° it ranges ${lo}–${hi}, so the study value is ${inside} this range. <span class="pg">The original did not report the knee angle at the peak.</span>`,
+    rep:(e, v) => `<b>${e.who}, ${e.cond}</b> (${e.n} participants) <span class="pg">(${e.src})</span><br>` +
+      `Knee angle <b>${v.t}°</b> (${e.angAt}); peak knee extension moment <span class="cM">${v.M}</span> N·m/kg<br>` +
+      `Patellar tendon force: model with the Herzog and Read moment arm <b class="cF">${v.Fm}</b> BW | reported peak <b class="cF">${v.F}</b> BW<br>` +
+      `<span class="pg">${v.same ? "" : "The two differ: the original may have used a different moment arm or model, and the peak moment, peak patellar tendon force and this knee angle need not occur at the same instant. "}Across 0–120° the model gives ${v.lo}–${v.hi}, so the reported value is ${v.inside} this range.</span>`,
     sUnit:M => `M = ${M} N·m/kg; F (BW) = M ÷ (r in metres × 9.81)`,
     sHead:(t, tag) => `Knee angle about ${t}°<span class="tag">${tag}</span>`, sLong:"longest moment arm", sShort:"shortest moment arm",
     sNums:(r, F) => `Moment arm <b class="cr">${r}</b> cm<br>Patellar tendon force <b class="cF">${F}</b> BW`,
@@ -486,18 +495,19 @@ window.PT = { model:MODEL, drawLeg, drawChart, legGeometry, lang:"zh" };
     });
     const e = studies.find(s => s.id === state.ex), rep = $("rep");
     if (!e) { rep.innerHTML = `<span class="pg">${T().repHint}</span>`; return; }
-    const lo = MODEL.force(e.M, tMax), hi = MODEL.force(e.M, tMin);
-    rep.innerHTML = T().rep({ who:e.who[L], cond:e.cond[L], src:e.src[L], n:e.n }, f2(e.M), f2(e.F), state.t, f2(MODEL.force(e.M, state.t)), f2(lo), f2(hi),
-      e.F >= lo && e.F <= hi ? T().inRange : T().outRange);
+    const lo = MODEL.force(e.M, tMax), hi = MODEL.force(e.M, tMin), Fm = f2(MODEL.force(e.M, e.ang));   // 模型值：該研究的力矩、該研究的膝角
+    rep.innerHTML = T().rep({ who:e.who[L], cond:e.cond[L], src:e.src[L], angAt:e.angAt[L], n:e.n },
+      { t:e.ang, M:f2(e.M), F:f2(e.F), Fm, same:Fm === f2(e.F), lo:f2(lo), hi:f2(hi), inside:e.F >= lo && e.F <= hi ? T().inRange : T().outRange });
   }
-  function setAngle(v) { v = Math.round(+v); if (!isFinite(v)) return; state.t = Math.max(0, Math.min(MODEL.TMAX, v)); $("angle").value = state.t; render(); }
+  // 拖滑桿、小腿、曲線：取整數度，並取消研究例子（畫面不再是該研究的條件）；研究例子帶 study：照原文位數放角度（滑桿本身只顯示到整數）
+  function setAngle(v, study) { v = study ? +v : Math.round(+v); if (!isFinite(v)) return; state.t = Math.max(0, Math.min(MODEL.TMAX, v)); $("angle").value = state.t; if (!study) state.ex = null; render(); }
   function setMoment(v, keep) { v = +v; if (!isFinite(v)) return; state.M = Math.max(0.5, Math.min(4, Math.round(v*100)/100)); $("moment").value = state.M; $("moment-num").value = f2(state.M); if (!keep) state.ex = null; render(); }
   $("angle").addEventListener("input", e => setAngle(e.target.value));
   $("moment").addEventListener("input", e => setMoment(e.target.value));
   $("moment-num").addEventListener("change", e => setMoment(e.target.value));
   if (studies.length) {
     $("ex").hidden = false;
-    studies.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id; b.addEventListener("click", () => { state.ex = s.id; setMoment(s.M, true); }); $("exbtns").appendChild(b); });   // 字由 renderStudy 填
+    studies.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id; b.addEventListener("click", () => { state.ex = s.id; setMoment(s.M, true); setAngle(s.ang, true); }); $("exbtns").appendChild(b); });   // 字由 renderStudy 填
   }
   Object.assign(window.PT, { state, setAngle, setMoment, render });
   render();

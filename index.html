@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>髕腱力＝膝伸展力矩÷力臂｜互動模型</title>
+<!--
+  髕腱力模型：拖膝角，看力臂怎麼變；膝伸展力矩不變時，髕腱力跟著變。
+  為什麼存在：骨骼 SR 期末簡報第 7 頁要一個能掃 QR 來玩、也能截成簡報大圖的模型；舊版（互動圖_C版）做在師大淺模板之前、介面是英文。
+  單檔、離線可開；網址加 ?slide 是簡報大圖版面（shoot.mjs 用它出 PNG）；加 ?lang=en 開英文（英文版簡報的 QR 用），?slide&lang=en 是英文大圖。
+  模組（各段開頭有註解）：STUDIES 研究例子（可拔）｜STRINGS 英文字串表與中文動態字串（資料）｜MODEL 公式與力臂｜LEG 示意圖｜CHART 曲線｜LANG 語言切換（可拔）｜APP 滑桿與讀數｜DRAG 觸控拖曳（可拔）｜SLIDE 簡報大圖。
+  模組之間只走 window.PT（model、lang、state、setAngle、setMoment、render、drawLeg、drawChart）與 window.PT_STR（字串表）。
+  中文靜態字在 HTML 本身（有 data-i18n／data-i18n-aria 的元素）；英文在 PT_STR.en，同一個鍵。
+-->
+<style>
+/* 師大淺：色、字照 30_Resources/Aesthetics/簡報八套/設計數值/八套設計數值.json 的 sets.師大淺（palette）與 fonts */
+:root{
+  --bg:#FFFFFF;--ink:#1D2433;--sub:#626770;--acc:#92242A;--rule:#D3D5D9;--pink:#F6F0F0;--stone:#BDBCB5;
+  --F:var(--acc);--r:var(--ink);--M:var(--sub);
+  --book:"jf金萱 4.0 三分糖","PingFang TC","Noto Sans TC",sans-serif;
+  --med:"jf金萱 4.0 半糖","PingFang TC","Noto Sans TC",sans-serif;
+  --bold:"jf金萱 4.0 七分糖","PingFang TC","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 var(--book)}
+b,strong,h1,.big{font-family:var(--bold);font-weight:400}
+h2,h3,label,.med{font-family:var(--med);font-weight:400}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 22px 40px}
+header{border-top:4px solid var(--ink);padding-top:10px;position:relative}
+/* 語言切換鈕（LANG 模組產生）：右上角，跟眉標同一列；眉標撐到按鈕高、右邊讓出位置，按鈕不壓到標題 */
+.langbtn{position:absolute;top:10px;right:0;min-width:72px;height:40px;padding:0 12px;font:16px var(--med);color:var(--ink);background:#fff;border:1.5px solid var(--stone);border-radius:8px;cursor:pointer}
+.langbtn ~ .eyebrow{min-height:40px;align-items:center;padding-right:88px}
+.eyebrow{display:flex;gap:28px;font-size:17px}
+.eyebrow span:last-child{color:var(--sub)}
+h1{font-size:30px;line-height:1.25;margin:8px 0 2px;text-wrap:balance}
+.cF{color:var(--F)}.cr{color:var(--r)}.cM{color:var(--M)}
+header p{margin:0;color:var(--sub);font-size:17px}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.1fr);gap:22px;margin-top:16px;align-items:start}
+.panel h2{font-size:18px;margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.panel h2 small{font-family:var(--book);color:var(--sub);font-size:15px;margin-left:6px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--med)}
+#leg{touch-action:none;cursor:grab}
+.chart{touch-action:pan-y;cursor:ew-resize}
+/* 讀數 */
+.row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.row .nm{font-size:18px;line-height:1.3}
+.row .nm small{display:block;color:var(--sub);font-size:15px}
+.row .v{font-family:var(--bold);font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.row .v small{font-family:var(--med);font-size:16px;margin-left:4px}
+.row.F .v{font-size:46px}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--ink);cursor:pointer}
+input[type=range]#moment{accent-color:var(--M)}
+.ticks{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin:-6px 2px 0}
+.mline{display:flex;gap:10px;align-items:center;padding:4px 0 6px;border-bottom:1px solid var(--rule)}
+.mline input[type=number]{width:92px;font:18px var(--med);padding:5px 6px;border:1.5px solid var(--M);border-radius:6px;color:var(--ink)}
+.eq{margin-top:10px;background:var(--pink);padding:10px 12px;font-size:18px;font-variant-numeric:tabular-nums}
+.eq .l1{font-family:var(--med);font-size:20px}
+.eq .note{color:var(--sub);font-size:15px;margin-top:2px}
+.take{margin:10px 0 0;font-family:var(--med);font-size:18px;line-height:1.4}
+/* 研究例子 */
+.ex{margin-top:22px}
+.exbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.exbtns button{font:16px/1.25 var(--med);padding:8px 12px;border:1.5px solid var(--stone);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;text-align:left}
+.exbtns button small{display:block;font-family:var(--book);color:var(--sub);font-size:14px}
+.exbtns button[aria-pressed=true]{border-color:var(--F);background:var(--pink)}
+#rep{margin-top:8px;font-size:16px;line-height:1.5;color:var(--ink);min-height:3em}
+#rep .pg{color:var(--sub);font-size:14px}
+/* 出處 */
+.src{margin-top:26px;font-size:15px;line-height:1.6;color:var(--ink);border-top:1px solid var(--rule);padding-top:10px}
+.src h2{font-size:18px;margin:0 0 4px}
+.src ol{margin:0;padding-left:22px}
+.k{font-family:var(--med);font-size:13px;padding:0 5px;border-radius:4px;margin-right:4px;background:var(--pink);color:var(--acc)}
+.k.inf{background:#EEF0F3;color:var(--sub)}
+/* 窄螢幕（手機）：一欄 */
+@media (max-width:900px){
+  .wrap{padding:12px 14px 32px}
+  h1{font-size:21px}
+  header p{font-size:15px}
+  #leg{max-height:36vh}
+  #ctl{display:flex;flex-direction:column}               /* 手機先看到髕腱力：F 排在力臂後面，力矩輸入往下移 */
+  #ctl .row.F{order:1}#ctl .row.M{order:2}#ctl .mline{order:3}#ctl .eq{order:4}#ctl .take{order:5}
+  .row{padding:5px 0}
+  .main{grid-template-columns:1fr;gap:14px}
+  .row .v{font-size:30px}.row.F .v{font-size:40px}
+  input[type=range]{height:44px}
+  input[type=range]::-webkit-slider-thumb{width:30px;height:30px}
+  .langbtn{height:44px;min-width:64px}
+  .langbtn ~ .eyebrow{min-height:44px;padding-right:76px}
+  html:lang(en) .eyebrow span:last-child{display:none}   /* 英文副標太長、內容跟標題重複；手機只留「Interactive model」，髕腱力讀數才擠得進第一屏 */
+  html:lang(en) h1{font-size:19px}
+  html:lang(en) #leg{max-height:33vh}                     /* 英文說明多一行，示意圖縮一點，讓髕腱力留在第一屏 */
+}
+/* 簡報大圖（?slide）：1746×540，對齊簡報 figure 版面的內容寬；最小字 22 px＝簡報 book-11 */
+body.slide .wrap{display:none}
+#slide{display:none}
+body.slide #slide{display:grid;width:1746px;height:540px;grid-template-columns:420px 420px 1fr;grid-template-rows:auto 1fr;column-gap:16px;padding:0;background:var(--bg)}
+#slide .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--rule);padding:0 4px 8px}
+#slide .top .f{font-family:var(--bold);font-size:40px;line-height:1.1}
+#slide .top .u{font-size:24px;color:var(--sub)}
+#slide .legcol{display:flex;flex-direction:column;align-items:stretch;padding-top:4px}
+#slide .legcol .hd{font-family:var(--bold);font-size:30px;text-align:center}
+#slide .legcol .hd .tag{font-family:var(--med);font-size:22px;color:var(--sub);margin-left:10px}
+/* 英文大圖：字較長——公式縮到 34 px（省下的高度給下一行）、「longest moment arm」另起一行 */
+html:lang(en) #slide .top .f{font-size:34px}
+html:lang(en) #slide .legcol .hd .tag{display:block;margin:0;line-height:1.2}
+#slide .legcol svg{height:330px;width:auto;align-self:center}
+#slide .legcol .nums{font-size:24px;text-align:center;line-height:1.3;font-variant-numeric:tabular-nums}
+#slide .legcol .nums b{font-size:30px}
+#slide .charts{display:flex;flex-direction:column;justify-content:space-between;padding-top:4px}
+#slide .charts .ct{font-family:var(--med);font-size:24px;margin:0 0 0 6px}
+#slide .src{font-size:22px;margin:0;padding:0;border:0;color:var(--sub);text-align:right;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="eyebrow med"><span data-i18n="eyebrow1">互動模型</span><span data-i18n="eyebrow2">髕腱力與膝伸展力矩</span></div>
+<h1 data-i18n="formula"><span class="cF">髕腱力 F</span> ＝ <span class="cM">膝伸展力矩 M</span> ÷ <span class="cr">力臂 r</span></h1>
+<p data-i18n="intro">拖膝角（滑桿、小腿或曲線都可以拖）：力臂在膝角約 30° 最長、約 103° 最短；膝伸展力矩不變時，力臂越短，髕腱力越大。</p>
+</header>
+
+<div class="main">
+<section class="panel" id="legpanel">
+<h2 data-i18n="legH">膝關節側面<small>示意，不依比例；右邊是前方</small></h2>
+<svg id="leg" viewBox="0 0 440 440" role="img" data-i18n-aria="legAria" aria-label="膝關節側面示意：股骨、脛骨、髕骨、髕腱；力臂是膝關節中心到髕腱的垂直距離"><g class="leg"></g></svg>
+</section>
+
+<section class="panel" id="ctl">
+<div class="row"><div class="nm" data-i18n="angleNm"><label for="angle">膝角 θ</label><small>0° 是伸直</small></div><div class="v big" id="a-val">45°</div></div>
+<input type="range" id="angle" min="0" max="120" step="1" value="45" data-i18n-aria="angleAria" aria-label="膝角（度）">
+<div class="ticks" aria-hidden="true"><span>0°</span><span>30°</span><span>60°</span><span>90°</span><span>120°</span></div>
+<div class="row r"><div class="nm cr" data-i18n="rNm">力臂 r<small>膝關節中心到髕腱的垂直距離</small></div><div class="v cr"><span id="r-val">5.19</span><small data-i18n="cm">公分</small></div></div>
+<div class="row M"><div class="nm cM" data-i18n="mNm">膝伸展力矩 M<small>輸入值；已除以體重（每公斤）</small></div><div class="v cM"><span id="m-val">2.00</span><small data-i18n="nmkg">牛頓米／公斤</small></div></div>
+<div class="mline"><input type="range" id="moment" min="0.5" max="4" step="0.01" value="2" data-i18n-aria="momentAria" aria-label="膝伸展力矩（牛頓米／公斤）"><input type="number" id="moment-num" min="0.5" max="4" step="0.01" value="2.00" data-i18n-aria="momentNumAria" aria-label="膝伸展力矩數值（牛頓米／公斤）"></div>
+<div class="row F"><div class="nm cF" data-i18n="fNm">髕腱力 F<small>以倍體重表示</small></div><div class="v cF"><span id="f-val">3.93</span><small data-i18n="bw">倍體重</small></div></div>
+<div class="eq"><div class="l1" data-i18n="eqL1"><span class="cF">F</span> ＝ <span class="cM">M</span> ÷（<span class="cr">r</span> × g）</div>
+<div id="eq-num"></div>
+<div class="note" data-i18n="eqNote">r 換成公尺；g＝9.81 公尺／秒²，除以 g 就換成倍體重。用顯示的 r 按計算機，末位可能差 0.01（畫面的 F 用沒四捨五入的 r 算）。</div></div>
+<p class="take" id="take"></p>
+</section>
+
+<section class="panel" id="chartpanel">
+<h2 data-i18n="c1H">力臂與膝角<small>Herzog 與 Read（1993）表 2</small></h2>
+<svg class="chart" id="c1" viewBox="0 0 480 230" role="img" data-i18n-aria="c1Aria" aria-label="力臂對膝角的曲線"></svg>
+<h2 style="margin-top:10px"><span data-i18n="c2H">髕腱力與膝角</span><small id="c2m"></small></h2>
+<svg class="chart" id="c2" viewBox="0 0 480 230" role="img" data-i18n-aria="c2Aria" aria-label="同一膝伸展力矩下，髕腱力對膝角的曲線"></svg>
+</section>
+</div>
+
+<section class="ex" id="ex" hidden>
+<h2 class="med" style="font-size:18px;margin:0" data-i18n="exH">帶入納入研究報告的峰值膝伸展力矩</h2>
+<div class="exbtns" id="exbtns"></div>
+<div id="rep" aria-live="polite"></div>
+</section>
+
+<section class="src" id="sources">
+<h2 data-i18n="srcH">出處與限制 <span class="k">看到</span>已對原文 <span class="k inf">推論</span>本頁的讀法</h2>
+<ol data-i18n="srcList">
+<li><span class="k">看到</span>力臂迴歸式：Herzog W, Read LJ. Lines of action and moment arms of the major force-carrying structures crossing the human knee joint. <i>J Anat</i> 1993;182:213–230。表 2（p.226）PT 列：r（公分）＝4.71＋0.0420θ－0.896×10⁻³θ²＋0.447×10⁻⁵θ³，θ 為膝角（度），r²＝0.92；原文寫力臂在約 30° 最大（p.226）。量測膝角約 0°（伸直）到 130°（p.214）；5 具大體、平均 79.2 歲，迴歸只用第 5 具（p.214–215）；力臂量到脛股外側接觸點（p.215）。</li>
+<li><span class="k">看到</span>落地研究用同一條式子：Edwards 2012 PDF p.2、Garcia 2022 PDF p.4 式 (1) 與 p.9（文獻 27＝Herzog 與 Read）、Adams 2020 PDF p.6 圖 4。Scattone Silva 2024 PDF p.5 式 1 用另一條影像資料的三次式（照式 1 算：約 26° 最長 5.15 公分、約 109° 最短 3.83 公分），本頁沒有用它。</li>
+<li><span class="k inf">推論</span>F（倍體重）＝M（牛頓米／公斤）÷（r（公尺）× 9.81）。淨膝力矩沒有扣掉膕旁肌與腓腸肌的屈膝力矩，可能低估髕腱力（Edwards 2012 PDF p.8）。</li>
+<li><span class="k inf">推論</span>示意圖的髕腱走向照 Herzog 與 Read 圖 2a（p.216）五具的大致走勢畫：伸直時往前上方斜約 14°，約 80° 時與脛骨平行，再屈就往後斜；力臂長度照迴歸式，骨頭大小只是示意。</li>
+<li>研究例子：Garcia 2022 力矩 PDF p.7 表 2、髕腱力 PDF p.6 表 1（逆動力學）；Adams 2020 PDF p.6 表 1，力矩單位原文印成 N/kg，這裡當牛頓米／公斤讀（推論）。峰值力矩與峰值髕腱力不一定同一瞬間，公式不必剛好重現研究值。本頁不連網、不載入外部字型與程式。</li>
+</ol>
+</section>
+</div>
+
+<!-- SLIDE：簡報大圖版面（?slide 才顯示） -->
+<div id="slide" aria-hidden="true">
+<div class="top"><div class="f" data-i18n="formula"><span class="cF">髕腱力 F</span> ＝ <span class="cM">膝伸展力矩 M</span> ÷ <span class="cr">力臂 r</span></div>
+<div class="u" id="s-unit"></div></div>
+<div class="legcol"><div class="hd" id="s-h1"></div><svg id="s-leg1" viewBox="0 0 440 360"><g class="leg"></g></svg><div class="nums" id="s-n1"></div></div>
+<div class="legcol"><div class="hd" id="s-h2"></div><svg id="s-leg2" viewBox="0 0 440 360"><g class="leg"></g></svg><div class="nums" id="s-n2"></div></div>
+<div class="charts">
+<div><p class="ct" data-i18n="sC1">力臂（公分）與膝角</p><svg id="s-c1" viewBox="0 0 860 178"></svg></div>
+<div><p class="ct" id="s-c2t"></p><svg id="s-c2" viewBox="0 0 860 178"></svg></div>
+<p class="src" data-i18n="sSrc">力臂：Herzog 與 Read（1993）表 2 迴歸式｜示意圖不依比例｜掃 QR 可拖膝角試玩</p>
+</div>
+</div>
+
+<!-- STUDIES（可拔）：納入研究報告的峰值；刪掉整段，例子區就不出現，其餘照常。who、cond、src 各帶中英兩種（英文用詞照 SR 全文英文版） -->
+<script>
+window.PT_STUDIES = (() => {
+  const garcia = { who:{ zh:"Garcia 等 2022", en:"Garcia et al. (2022)" }, n:15, src:{ zh:"力矩 PDF p.7 表 2；髕腱力 PDF p.6 表 1（逆動力學）", en:"moment PDF p.7 Table 2; patellar tendon force PDF p.6 Table 1 (inverse dynamics)" } };
+  const adams = { who:{ zh:"Adams 等 2020", en:"Adams et al. (2020)" }, n:12, src:{ zh:"PDF p.6 表 1；力矩單位原文印 N/kg", en:"PDF p.6 Table 1; moment unit printed as N/kg in the original" } };
+  return [
+    { ...garcia, id:"garcia-vjl", cond:{ zh:"垂直跳落地", en:"Vertical jump landing" }, M:1.98, F:4.04 },
+    { ...garcia, id:"garcia-fjl", cond:{ zh:"向前跳落地", en:"Forward jump landing" }, M:2.44, F:5.03 },
+    { ...adams, id:"adams-drop", cond:{ zh:"下箱落地", en:"Drop landing" }, M:2.31, F:4.98 },
+    { ...adams, id:"adams-spike", cond:{ zh:"扣球跳", en:"Spike jump" }, M:3.62, F:7.06 }
+  ];
+})();
+</script>
+
+<!-- STRINGS：字串表（資料）。zh 只放動態字串，中文靜態字就是 HTML 本身（LANG 開頁時抄進 zh）；en 放靜態＋動態，鍵名對 data-i18n。
+     英文術語照 SR 全文英文版（寫作/全文v3_2026-12-10/SR全文_正式版_English.md）：patellar tendon force、knee extension moment、moment arm、knee angle、body weights (BW)、N·m/kg。 -->
+<script>
+window.PT_STR = {
+  zh: {
+    htmlLang:"zh-Hant", switchTo:"English", switchLang:"en", switchAria:"Switch to English",
+    eqNum:(M, r, F) => `＝ <span class="cM">${M}</span> ÷（<span class="cr">${r}</span> × 9.81）≈ <b class="cF">${F}</b> 倍體重`,
+    takeMax:a => `力臂在約 ${a}° 最長，這時髕腱力最小。`,
+    take:(t, a, p, b, q) => `同一膝伸展力矩下，${t}° 的髕腱力比 ${a}°（力臂最長）多 <b class="cF">${p}%</b>；最多在約 ${b}°，多 ${q}%。`,
+    longest:(v, a) => `最長 ${v}（約 ${a}°）`, shortest:(v, a) => `最短 ${v}（約 ${a}°）`, fMin:v => `最小 ${v}`, fMax:v => `最大 ${v}`,
+    c2m:M => `膝伸展力矩 ${M} 牛頓米／公斤`,
+    bones:{ femur:"股骨", knee:"膝關節中心", tibia:"脛骨", patella:"髕骨" },
+    repHint:"點一個條件：把該研究報告的峰值膝伸展力矩帶進 M，和研究報告的峰值髕腱力對照。",
+    inRange:"落在", outRange:"不在",
+    rep:(e, M, F, t, Ft, lo, hi, inside) => `<b>${e.who}・${e.cond}</b>（${e.n} 人）：峰值膝伸展力矩 <span class="cM">${M}</span>、峰值髕腱力 <b class="cF">${F}</b> 倍體重 <span class="pg">（${e.src}）</span><br>` +
+      `公式在 ${t}° 得 <b class="cF">${Ft}</b> 倍體重；0–120° 之間是 ${lo}–${hi}，研究值${inside}這個範圍內。<span class="pg">原文沒報峰值當下的膝角。</span>`,
+    sUnit:M => `膝伸展力矩固定 ${M} 牛頓米／公斤；倍體重：F ＝ M ÷（r 換成公尺 × 9.81）`,
+    sHead:(t, tag) => `膝角約 ${t}°<span class="tag">${tag}</span>`, sLong:"力臂最長", sShort:"力臂最短",
+    sNums:(r, F) => `力臂 <b class="cr">${r}</b> 公分<br>髕腱力 <b class="cF">${F}</b> 倍體重`,
+    sC2:(tB, tA, p) => `髕腱力（倍體重）與膝角：約 ${tB}° 比約 ${tA}° 多 <b class="cF">${p}%</b>`
+  },
+  en: {
+    htmlLang:"en", switchTo:"中文", switchLang:"zh-Hant", switchAria:"切換成中文",
+    title:"Patellar tendon force = knee extension moment ÷ moment arm | Interactive model",
+    eyebrow1:"Interactive model", eyebrow2:"Patellar tendon force and knee extension moment",
+    formula:`<span class="cF">Patellar tendon force F</span> = <span class="cM">knee extension moment M</span> ÷ <span class="cr">moment arm r</span>`,
+    intro:"Drag the knee angle (slider, lower leg, or curves): the moment arm is longest at about 30° and shortest at about 103°; at a constant knee extension moment, a shorter moment arm means a larger patellar tendon force.",
+    legH:"Knee, side view<small>not to scale; anterior on the right</small>",
+    legAria:"Schematic side view of the knee: femur, tibia, patella and patellar tendon; the moment arm is the perpendicular distance from the knee joint center to the patellar tendon",
+    angleNm:`<label for="angle">Knee angle θ</label><small>0° = full extension</small>`, angleAria:"Knee angle (degrees)",
+    rNm:"Moment arm r<small>perpendicular distance from the knee joint center to the patellar tendon</small>", cm:"cm",
+    mNm:"Knee extension moment M<small>input; normalized to body mass (per kg)</small>", nmkg:"N·m/kg",
+    momentAria:"Knee extension moment (N·m/kg)", momentNumAria:"Knee extension moment value (N·m/kg)",
+    fNm:"Patellar tendon force F<small>in body weights (BW)</small>", bw:"BW",
+    eqL1:`<span class="cF">F</span> = <span class="cM">M</span> ÷ (<span class="cr">r</span> × g)`,
+    eqNote:"r in metres; g = 9.81 m/s², and dividing by g gives body weights. Using the displayed r on a calculator may differ by 0.01 in the last digit (the F shown uses the unrounded r).",
+    c1H:"Moment arm vs knee angle<small>Herzog and Read 1993, Table 2</small>", c1Aria:"Curve of moment arm against knee angle",
+    c2H:"Patellar tendon force vs knee angle", c2Aria:"Curve of patellar tendon force against knee angle at the same knee extension moment",
+    exH:"Plug in the peak knee extension moments reported by included studies",
+    srcH:`Sources and limitations <span class="k">Verified</span>checked against the original <span class="k inf">Inference</span>how this page reads it`,
+    srcList:`<li><span class="k">Verified</span>Moment arm regression: Herzog W, Read LJ. Lines of action and moment arms of the major force-carrying structures crossing the human knee joint. <i>J Anat</i> 1993;182:213–230. Table 2 (p.226), PT row: r (cm) = 4.71 + 0.0420θ − 0.896×10⁻³θ² + 0.447×10⁻⁵θ³, where θ is the knee angle (degrees), r² = 0.92; the original states that the moment arm is largest at about 30° (p.226). Knee angles were measured from about 0° (full extension) to 130° (p.214); 5 cadavers, mean age 79.2 years, with the regression based on specimen 5 only (p.214–215); the moment arm was measured to the lateral tibiofemoral contact point (p.215).</li>` +
+      `<li><span class="k">Verified</span>Landing studies use the same equation: Edwards 2012 PDF p.2; Garcia 2022 PDF p.4 Eq. (1) and p.9 (reference 27 = Herzog and Read); Adams 2020 PDF p.6 Fig. 4. Scattone Silva 2024 PDF p.5 Eq. 1 uses a different cubic fitted to imaging data (by Eq. 1: longest 5.15 cm at about 26°, shortest 3.83 cm at about 109°); this page does not use it.</li>` +
+      `<li><span class="k inf">Inference</span>F (BW) = M (N·m/kg) ÷ (r (m) × 9.81). The net knee moment does not include the knee flexion moments produced by the hamstrings and gastrocnemius, which may underestimate patellar tendon force (Edwards 2012 PDF p.8).</li>` +
+      `<li><span class="k inf">Inference</span>The schematic draws the patellar tendon direction from the general trend of the five specimens in Herzog and Read Fig. 2a (p.216): tilted forward and upward by about 14° at full extension, parallel to the tibia at about 80°, and tilted backward with further flexion. The moment arm length follows the regression equation; bone sizes are schematic only.</li>` +
+      `<li>Study examples: Garcia 2022, moment PDF p.7 Table 2 and patellar tendon force PDF p.6 Table 1 (inverse dynamics); Adams 2020 PDF p.6 Table 1, where the moment unit is printed as N/kg and is read here as N·m/kg (inference). Peak moment and peak patellar tendon force may not occur at the same instant, so the formula need not reproduce the study values exactly. This page works offline and loads no external fonts or scripts.</li>`,
+    sC1:"Moment arm (cm) vs knee angle",
+    sSrc:"Moment arm: Herzog and Read (1993), Table 2 | Not to scale | Scan the QR code to try",
+    eqNum:(M, r, F) => `= <span class="cM">${M}</span> ÷ (<span class="cr">${r}</span> × 9.81) ≈ <b class="cF">${F}</b> BW`,
+    takeMax:a => `The moment arm is longest at about ${a}°, where the patellar tendon force is smallest.`,
+    take:(t, a, p, b, q) => `At the same knee extension moment, the patellar tendon force at ${t}° is <b class="cF">${p}%</b> higher than at ${a}° (longest moment arm); the largest difference, at about ${b}°, is ${q}%.`,
+    longest:(v, a) => `Longest ${v} (about ${a}°)`, shortest:(v, a) => `Shortest ${v} (about ${a}°)`, fMin:v => `Min ${v}`, fMax:v => `Max ${v}`,
+    c2m:M => `knee extension moment ${M} N·m/kg`,
+    bones:{ femur:"Femur", knee:"Knee joint\ncenter", tibia:"Tibia", patella:"Patella" },
+    repHint:"Pick a condition: its reported peak knee extension moment goes into M, to compare with the reported peak patellar tendon force.",
+    inRange:"within", outRange:"outside",
+    rep:(e, M, F, t, Ft, lo, hi, inside) => `<b>${e.who}, ${e.cond}</b> (${e.n} participants): peak knee extension moment <span class="cM">${M}</span>, peak patellar tendon force <b class="cF">${F}</b> BW <span class="pg">(${e.src})</span><br>` +
+      `The formula gives <b class="cF">${Ft}</b> BW at ${t}°; across 0–120° it ranges ${lo}–${hi}, so the study value is ${inside} this range. <span class="pg">The original did not report the knee angle at the peak.</span>`,
+    sUnit:M => `M = ${M} N·m/kg; F (BW) = M ÷ (r in metres × 9.81)`,
+    sHead:(t, tag) => `Knee angle about ${t}°<span class="tag">${tag}</span>`, sLong:"longest moment arm", sShort:"shortest moment arm",
+    sNums:(r, F) => `Moment arm <b class="cr">${r}</b> cm<br>Patellar tendon force <b class="cF">${F}</b> BW`,
+    sC2:(tB, tA, p) => `Patellar tendon force (BW) vs knee angle: <b class="cF">${p}%</b> higher at about ${tB}° than ${tA}°`
+  }
+};
+</script>
+
+<script>
+"use strict";
+/* ===== MODEL：公式與力臂（吃膝角 θ 度、力矩 M 牛頓米／公斤；吐力臂公分、髕腱力倍體重） ===== */
+const MODEL = (() => {
+  const B = [4.71, 0.0420, -0.896e-3, 0.447e-5];   // Herzog & Read 1993 J Anat 182:213–230，表 2 p.226 PT 列（公分；θ 度）
+  const G = 9.81, TMAX = 120;
+  const arm = t => B[0] + B[1]*t + B[2]*t*t + B[3]*t*t*t;
+  const force = (M, t) => M / (arm(t) / 100 * G);
+  let tMax = 0, tMin = 0;                               // 0–120° 內最長、最短，0.1° 一格找
+  for (let i = 0; i <= TMAX*10; i++) { const t = i/10; if (arm(t) > arm(tMax)) tMax = t; if (arm(t) < arm(tMin)) tMin = t; }
+  const tilt = t => 13.5 - 0.17*t;                      // 髕腱相對脛骨長軸往前斜的角度（度）：Herzog & Read 圖 2a 目測走勢，只用來畫
+  return { B, G, TMAX, arm, force, tMax, tMin, tilt };
+})();
+
+/* ===== LEG：膝關節側面示意（吃 svg、膝角、版面選項 {id, S 每公分幾單位, K 膝在 svg 的位置, fs 字級, fsName 骨名字級, names 骨名 {femur, knee, tibia, patella}，不給就不標；名字裡的 \n 換行}；畫在 svg 裡的 g.leg） =====
+   脛骨座標（公分）：原點＝膝關節中心 K（脛股接觸點），u 往遠端、n 往前。力臂 r 照 MODEL.arm 畫成 K 到髕腱作用線的垂直距離。 */
+const GEO = { cf:[-2.6, 0.8], Rc:2.72, uT:3.0, Lt:4.6, Lp:4.6, tp:2.2, fw:1.5, len:30 };   // 公分；股骨髁圓心 cf、半徑 Rc（圓通過 K）
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, at, text) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; }
+function legGeometry(t) {
+  const th = t*Math.PI/180, b = MODEL.tilt(t)*Math.PI/180, D = MODEL.arm(t), g = GEO;
+  const d = [-Math.cos(b), Math.sin(b)], q = [Math.sin(b), Math.cos(b)];        // d：髕腱往近端的方向；q：作用線的前向法線
+  const T = [g.uT, (D - g.uT*Math.sin(b))/Math.cos(b)];                           // 脛骨粗隆（髕腱止點）
+  const P = [T[0] + g.Lt*d[0], T[1] + g.Lt*d[1]];                                 // 髕骨下極
+  const Fo = [D*q[0], D*q[1]];                                                     // 垂足：力臂 r 的另一端
+  const Cf = g.cf, f = [-Math.cos(th), -Math.sin(th)], mf = [-Math.sin(th), Math.cos(th)]; // 股骨髁中心、股骨往髖方向、股骨前向
+  // 髕骨中心：貼在股骨髁外（距髁心 Rc＋厚度一半），且下極在 P；兩圓交點取比較近端（u 小）的那個
+  const rho = g.Rc + g.tp/2, h = g.Lp/2, dx = P[0]-Cf[0], dy = P[1]-Cf[1], L = Math.hypot(dx, dy);
+  let Cp;
+  if (L < rho + h && L > Math.abs(rho - h)) {
+    const a = (rho*rho - h*h + L*L)/(2*L), k = Math.sqrt(rho*rho - a*a), bx = Cf[0] + a*dx/L, by = Cf[1] + a*dy/L;
+    const c1 = [bx - k*dy/L, by + k*dx/L], c2 = [bx + k*dy/L, by - k*dx/L];
+    Cp = c1[0] < c2[0] ? c1 : c2;
+  } else Cp = [P[0] + h*d[0], P[1] + h*d[1]];
+  return { t, D, b, d, q, T, P, Fo, Cf, f, mf, Cp };
+}
+function drawLeg(svg, t, o) {
+  const g = svg.querySelector("g.leg"); g.textContent = "";
+  const G = legGeometry(t), S = o.S, hh = t/2*Math.PI/180, fs = o.fs;
+  const U = [-Math.sin(hh), Math.cos(hh)], N = [Math.cos(hh), Math.sin(hh)];
+  const X = p => [o.K[0] + S*(p[0]*U[0] + p[1]*N[0]), o.K[1] + S*(p[0]*U[1] + p[1]*N[1])];
+  const add = (tag, at, tx) => { const e = el(tag, at, tx); g.appendChild(e); return e; };
+  const pts = a => a.map(p => X(p).map(v => v.toFixed(1)).join(" ")).join(" L");
+  const lin = (a, b2, k) => [a[0] + k*b2[0], a[1] + k*b2[1]];
+  const halo = { stroke:"#fff", "stroke-width":fs*0.28, "paint-order":"stroke", "stroke-linejoin":"round" };
+  const label = (p, txt, color, anchor, size) => {
+    const z = size||fs, lines = txt.split("\n"), x = p[0].toFixed(1);
+    const e = add("text", Object.assign({ x, y:(p[1] + z*0.35 - (lines.length - 1)*z*0.55).toFixed(1), fill:color, "font-size":z, "text-anchor":anchor||"middle" }, halo), lines.length > 1 ? null : txt);
+    if (lines.length > 1) lines.forEach((s, i) => e.appendChild(el("tspan", { x, dy:i ? z*1.1 : 0 }, s)));
+    return e;
+  };
+  // 骨頭：先畫粗外框、再蓋填色，聯集成一個輪廓
+  const fem = [lin(G.Cf, G.mf, GEO.fw), lin(lin(G.Cf, G.f, GEO.len), G.mf, GEO.fw), lin(lin(G.Cf, G.f, GEO.len), G.mf, -GEO.fw), lin(G.Cf, G.mf, -GEO.fw)];
+  const tib = [[0.15,-2.5],[-0.05,-2.2],[-0.12,0],[0,2.9],[1.4,3.3],[G.T[0]-0.5,G.T[1]-0.42],[G.T[0]+0.5,G.T[1]-0.45],[G.T[0]+2.2,2.5],[9,1.6],[GEO.len,1.4],[GEO.len,-1.4],[6,-1.6],[2,-2.3]];
+  const cf = X(G.Cf);
+  const bones = [["path",{d:"M"+pts(fem)+"Z"},"femur"],["circle",{cx:cf[0],cy:cf[1],r:GEO.Rc*S},"condyle"],["path",{d:"M"+pts(tib)+"Z","stroke-linejoin":"round"},"tibia"]];
+  bones.forEach(([tag, at]) => add(tag, Object.assign({ fill:"none", stroke:"#BDBCB5", "stroke-width":6 }, at)));
+  bones.forEach(([tag, at, nm]) => add(tag, Object.assign({ fill:"#fff", id:o.id+"-"+nm }, at)));
+  // 股四頭肌腱：髕骨上極沿股骨前面往上
+  const sp = lin(G.P, [G.Cp[0]-G.P[0], G.Cp[1]-G.P[1]], 2);
+  const q1 = lin(lin(G.Cf, G.f, 9), G.mf, GEO.fw + 0.45), q2 = lin(lin(G.Cf, G.f, GEO.len), G.mf, GEO.fw + 0.45);
+  const [s0, c0, e0, e1] = [X(sp), X(lin(sp, G.f, 2.4)), X(q1), X(q2)];
+  add("path", { d:`M${s0.join(" ")}Q${c0.join(" ")} ${e0.join(" ")}L${e1.join(" ")}`, fill:"none", stroke:"#D3D5D9", "stroke-width":0.55*S, "stroke-linecap":"round" });
+  // 膝角 θ：脛骨長軸往近端延長（虛線）與股骨長軸的夾角，畫在股骨髁中心
+  const ax = lin(G.Cf, [-1, 0], 7.5), fx = lin(G.Cf, G.f, 7.5);
+  add("path", { d:"M"+pts([ax, G.Cf, fx]), fill:"none", stroke:"#626770", "stroke-width":1.6, "stroke-dasharray":"6 5", id:o.id+"-theta" });
+  // 弧線用取樣點畫（脛骨座標的角度 φ：0＝往遠端 u、正＝往前 n），不靠 SVG 弧的旋向旗標
+  const arc = (c, R, p0, p1) => { let a = []; for (let i = 0; i <= 24; i++) { const p = p0 + (p1 - p0)*i/24; a.push([c[0] + R*Math.cos(p), c[1] + R*Math.sin(p)]); } return "M" + pts(a); };
+  if (t >= 3) add("path", { d:arc(G.Cf, 5.6, Math.PI, Math.PI + t*Math.PI/180), fill:"none", stroke:"#626770", "stroke-width":2 });
+  const thl = X(lin(G.Cf, [-Math.cos(t*Math.PI/360), -Math.sin(t*Math.PI/360)], 7.2));
+  label(thl, "θ", "#1D2433", "middle", fs*1.05);
+  // 髕骨
+  const cp = X(G.Cp), pa = X(G.P), rot = Math.atan2(cp[1]-pa[1], cp[0]-pa[0])*180/Math.PI;
+  add("ellipse", { cx:cp[0].toFixed(1), cy:cp[1].toFixed(1), rx:GEO.Lp/2*S, ry:GEO.tp/2*S, transform:`rotate(${rot.toFixed(1)} ${cp[0].toFixed(1)} ${cp[1].toFixed(1)})`, fill:"#fff", stroke:"#1D2433", "stroke-width":2.2 });
+  // 髕腱（帶狀）
+  const tt = X(G.T);
+  add("line", { x1:pa[0], y1:pa[1], x2:tt[0], y2:tt[1], stroke:"#92242A", "stroke-width":0.62*S + 3, "stroke-linecap":"round", id:o.id+"-tendon-edge" });
+  add("line", { x1:pa[0], y1:pa[1], x2:tt[0], y2:tt[1], stroke:"#E9C9CB", "stroke-width":0.62*S, "stroke-linecap":"round" });
+  // 力臂 r：K 到作用線的垂線，加直角記號
+  const k = X([0,0]), fo = X(G.Fo);
+  add("line", { x1:k[0], y1:k[1], x2:fo[0], y2:fo[1], stroke:"#fff", "stroke-width":11 });
+  add("line", { x1:k[0], y1:k[1], x2:fo[0], y2:fo[1], stroke:"#1D2433", "stroke-width":6, id:o.id+"-arm" });
+  const m = 0.75, c1 = X(lin(G.Fo, G.q, -m)), c2 = X(lin(lin(G.Fo, G.q, -m), G.d, m)), c3 = X(lin(G.Fo, G.d, m));
+  add("path", { d:`M${c1.join(" ")}L${c2.join(" ")}L${c3.join(" ")}`, fill:"none", stroke:"#1D2433", "stroke-width":2.4 });
+  add("circle", { cx:k[0], cy:k[1], r:0.36*S, fill:"#1D2433", id:o.id+"-knee" });
+  // 髕腱力：拉脛骨粗隆、朝髕骨（畫在髕腱前方、平行）
+  const off = 1.25, f0 = X(lin(lin(G.T, G.q, off), G.d, 0.2)), f1 = X(lin(lin(G.T, G.q, off), G.d, 4.0));
+  add("line", { x1:f0[0], y1:f0[1], x2:f1[0], y2:f1[1], stroke:"#92242A", "stroke-width":5, "marker-end":`url(#${o.id}-ahF)`, id:o.id+"-force" });
+  // 膝伸展力矩 M：繞 K、讓小腿往前伸的方向（脛骨座標由 u 轉向 n）
+  const Rm = 9;
+  add("path", { d:arc([0,0], Rm, -0.42, 0.36), fill:"none", stroke:"#626770", "stroke-width":5, "marker-end":`url(#${o.id}-ahM)`, id:o.id+"-moment" });
+  // 標籤
+  const mid = [G.Fo[0]/2, G.Fo[1]/2];
+  label(X(lin(mid, G.d, -1.4)), "r", "#1D2433", "middle", fs*1.2);
+  label(X(lin(lin(G.T, G.q, off + 1.7), G.d, 2.6)), "F", "#92242A", "middle", fs*1.2);
+  label(X([Rm*Math.cos(0.62), Rm*Math.sin(0.62)]), "M", "#626770", "middle", fs*1.2);
+  if (o.names) {
+    label(X(lin(lin(G.Cf, G.f, 8.5), G.mf, -GEO.fw - 1.9)), o.names.femur, "#626770", "middle", o.fsName);
+    label(X([1.3, -2.9]), o.names.knee, "#1D2433", "end", o.fsName);
+    label(X([12, -3.4]), o.names.tibia, "#626770", "middle", o.fsName);
+    const pl = X(lin(G.Cp, lin([0,0], G.q, 1), 2.6));       // 髕骨名從左緣往前方排：左移 1 em＝中文兩字置中時的左緣（中文位置不變），英文較長也不會蓋回髕骨
+    label([pl[0] - o.fsName, pl[1]], o.names.patella, "#1D2433", "start", o.fsName);
+  }
+  // 箭頭（每張圖自己的 id，避免兩張圖共用）
+  if (!svg.querySelector("defs")) {
+    const defs = el("defs", {});
+    [["ahF","#92242A"],["ahM","#626770"]].forEach(([id, c]) => { const mk = el("marker", { id:o.id+"-"+id, viewBox:"0 0 10 10", refX:6, refY:5, markerWidth:3.4, markerHeight:3.4, orient:"auto-start-reverse" }); mk.appendChild(el("path", { d:"M0 0L10 5L0 10z", fill:c })); defs.appendChild(mk); });
+    svg.insertBefore(defs, svg.firstChild);
+  }
+  return { geo:G, X };
+}
+
+/* ===== CHART：一張曲線（吃 svg 與 spec：fn、縱軸範圍、標記、游標；橫軸固定 0–120°） ===== */
+function drawChart(svg, s) {
+  svg.textContent = "";
+  const [W, H] = svg.getAttribute("viewBox").split(" ").slice(2).map(Number);
+  const fs = s.fs, X0 = fs*3.3, X1 = W - fs*1.4, Y0 = fs*0.9, Y1 = H - fs*1.6;
+  const xs = t => X0 + (X1 - X0)*t/MODEL.TMAX, ys = v => Y1 - (Y1 - Y0)*(v - s.lo)/(s.hi - s.lo);
+  const add = (tag, at, tx) => { const e = el(tag, at, tx); svg.appendChild(e); return e; };
+  const txt = { fill:"#626770", "font-size":fs };
+  for (let v = s.lo; v <= s.hi + 1e-9; v += s.step) {
+    add("line", { x1:X0, x2:X1, y1:ys(v), y2:ys(v), stroke:"#D3D5D9", "stroke-width":1 });
+    add("text", Object.assign({ x:X0 - fs*0.35, y:ys(v) + fs*0.35, "text-anchor":"end" }, txt), v.toFixed(s.dec));
+  }
+  for (let a = 0; a <= MODEL.TMAX; a += 30) add("text", Object.assign({ x:xs(a), y:Y1 + fs*1.25, "text-anchor":"middle" }, txt), a + "°");
+  add("line", { x1:X0, x2:X1, y1:Y1, y2:Y1, stroke:"#1D2433", "stroke-width":1.4 });
+  add("line", { x1:X0, x2:X0, y1:Y0 - 4, y2:Y1, stroke:"#1D2433", "stroke-width":1.4 });
+  if (s.lo > 0) add("path", { d:`M${X0-7} ${Y1-11}l14 -5M${X0-7} ${Y1-5}l14 -5`, stroke:"#1D2433", "stroke-width":1.5 });   // 縱軸不從 0 起
+  let d = ""; for (let t = 0; t <= MODEL.TMAX; t++) d += (t ? "L" : "M") + xs(t).toFixed(1) + " " + ys(s.fn(t)).toFixed(1);
+  add("path", { d, fill:"none", stroke:s.color, "stroke-width":fs*0.2 });
+  if (s.cur != null) {
+    add("line", { x1:xs(s.cur), x2:xs(s.cur), y1:Y0 - 4, y2:Y1, stroke:"#1D2433", "stroke-width":1.6, "stroke-dasharray":"5 4", class:"cur" });
+    add("circle", { cx:xs(s.cur), cy:ys(s.fn(s.cur)), r:fs*0.42, fill:s.color, stroke:"#fff", "stroke-width":2 });
+  }
+  (s.marks || []).forEach(m => {
+    const x = xs(m.t), y = ys(s.fn(m.t));
+    add("circle", { cx:x, cy:y, r:fs*0.28, fill:"#1D2433", stroke:"#fff", "stroke-width":1.5 });
+    const e = add("text", { x:x, y:m.below ? y + fs*1.25 : y - fs*0.6, "text-anchor":m.anchor || "middle", fill:m.color || "#1D2433", "font-size":fs, stroke:"#fff", "stroke-width":fs*0.25, "paint-order":"stroke" }, m.txt);
+    const b = e.getBBox(), over = Math.max(0, b.x + b.width - W) || Math.min(0, b.x);   // 標籤太長（如英文）就往內推，不超出圖框
+    if (over) e.setAttribute("x", x - over);
+  });
+  svg.dataset.x0 = X0; svg.dataset.x1 = X1;          // DRAG 讀這兩個值換算膝角
+  return { xs, X0, X1 };
+}
+function forceRange(M, maxTicks) {                 // 髕腱力曲線的縱軸：涵蓋最小到最大（不從 0 起），刻度數不超過 maxTicks
+  const fmin = MODEL.force(M, MODEL.tMax), fmax = MODEL.force(M, MODEL.tMin), span = fmax - fmin;
+  for (const step of [0.25, 0.5, 1, 2]) {
+    const lo = Math.floor((fmin - span*0.15)/step)*step, hi = Math.ceil((fmax + span*0.25)/step)*step;
+    if ((hi - lo)/step + 1 <= maxTicks || step === 2) return { lo, hi, step, dec: step < 0.5 ? 2 : step < 1 ? 1 : 0 };
+  }
+}
+const f2 = x => x.toFixed(2);
+const pct = (a, b) => Math.round((a/b - 1)*100);
+const T = () => window.PT_STR[PT.lang];           // 目前語言的字串表；PT.lang 由 LANG 模組設，沒有 LANG 就是中文
+window.PT = { model:MODEL, drawLeg, drawChart, legGeometry, lang:"zh" };
+</script>
+
+<!-- LANG（可拔）：中文／English 切換。開頁選語言：網址 ?lang=en｜zh 優先，其次 localStorage 記的上次選擇，預設中文。
+     設 PT.lang、換靜態字（data-i18n）、產生右上切換鈕；按下後呼叫 PT.render 重畫動態字。拔掉整段＝只有中文，其餘照常。 -->
+<script>
+"use strict";
+(() => {
+  const S = window.PT_STR, KEY = "pt-model-lang";
+  const has = l => Object.hasOwn(S, l || "");
+  const nodes = [...document.querySelectorAll("[data-i18n],[data-i18n-aria]")];
+  // 中文原文就是 HTML：先抄進 PT_STR.zh，切回中文時照抄回去
+  S.zh.title = document.title;
+  nodes.forEach(e => { if (e.dataset.i18n) S.zh[e.dataset.i18n] = e.innerHTML; if (e.dataset.i18nAria) S.zh[e.dataset.i18nAria] = e.getAttribute("aria-label"); });
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.id = "lang-btn"; btn.className = "langbtn";
+  function apply(lang) {
+    const s = S[lang], pick = k => s[k] ?? S.zh[k];    // 英文表缺鍵就留中文（check.mjs 會抓到殘留）
+    PT.lang = lang;
+    document.documentElement.lang = s.htmlLang; document.title = pick("title");
+    nodes.forEach(e => { if (e.dataset.i18n) e.innerHTML = pick(e.dataset.i18n); if (e.dataset.i18nAria) e.setAttribute("aria-label", pick(e.dataset.i18nAria)); });
+    btn.textContent = s.switchTo; btn.lang = s.switchLang; btn.setAttribute("aria-label", s.switchAria);
+  }
+  btn.addEventListener("click", () => {
+    const next = PT.lang === "en" ? "zh" : "en";
+    apply(next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    const u = new URL(location.href);                  // 網址帶著 lang 就一起改，重新整理不會跳回去
+    if (u.searchParams.has("lang")) { u.searchParams.set("lang", next); try { history.replaceState(null, "", u); } catch (e) {} }
+    if (PT.render) PT.render();
+  });
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  const q = new URLSearchParams(location.search).get("lang");
+  apply(has(q) ? q : has(saved) ? saved : "zh");
+  document.querySelector("header").prepend(btn);
+})();
+</script>
+
+<!-- APP：互動頁的滑桿、讀數、兩張曲線；吃使用者輸入，經 PT.setAngle／PT.setMoment 改狀態；字從 T() 拿 -->
+<script>
+"use strict";
+(() => {
+  if (/[?&]slide\b/.test(location.search)) return;
+  const $ = id => document.getElementById(id);
+  const state = { t:45, M:2.00, ex:null };
+  const tMax = MODEL.tMax, tMin = MODEL.tMin, aMax = Math.round(tMax), aMin = Math.round(tMin);
+  const studies = window.PT_STUDIES || [];
+  function render() {
+    const r = MODEL.arm(state.t), F = MODEL.force(state.M, state.t), F30 = MODEL.force(state.M, tMax);
+    $("a-val").textContent = state.t + "°";
+    $("r-val").textContent = f2(r);
+    $("m-val").textContent = f2(state.M);
+    $("f-val").textContent = f2(F);
+    $("eq-num").innerHTML = T().eqNum(f2(state.M), (r/100).toFixed(5), f2(F));
+    $("take").innerHTML = state.t === aMax ? T().takeMax(aMax) : T().take(state.t, aMax, pct(F, F30), aMin, pct(MODEL.force(state.M, tMin), F30));
+    drawLeg($("leg"), state.t, { id:"leg", S:16, K:[250, 215], fs:20, fsName:16, names:T().bones });
+    drawChart($("c1"), { fn:MODEL.arm, lo:4.0, hi:5.6, step:0.4, dec:1, color:"#1D2433", fs:17, cur:state.t,
+      marks:[{ t:tMax, txt:T().longest(f2(MODEL.arm(tMax)), aMax) }, { t:tMin, txt:T().shortest(f2(MODEL.arm(tMin)), aMin), below:true }] });
+    const fr = forceRange(state.M, 7), fF = t => MODEL.force(state.M, t);
+    drawChart($("c2"), Object.assign({ fn:fF, color:"#92242A", fs:17, cur:state.t,
+      marks:[{ t:tMax, txt:T().fMin(f2(fF(tMax))), below:true }, { t:tMin, txt:T().fMax(f2(fF(tMin))) }] }, fr));
+    $("c2m").textContent = T().c2m(f2(state.M));
+    renderStudy();
+  }
+  function renderStudy() {
+    if (!studies.length) return;
+    const L = PT.lang;
+    document.querySelectorAll("#exbtns button").forEach(b => {
+      const s = studies.find(x => x.id === b.dataset.id);
+      b.innerHTML = `${s.cond[L]}<small>${s.who[L]}</small>`;
+      b.setAttribute("aria-pressed", String(b.dataset.id === state.ex));
+    });
+    const e = studies.find(s => s.id === state.ex), rep = $("rep");
+    if (!e) { rep.innerHTML = `<span class="pg">${T().repHint}</span>`; return; }
+    const lo = MODEL.force(e.M, tMax), hi = MODEL.force(e.M, tMin);
+    rep.innerHTML = T().rep({ who:e.who[L], cond:e.cond[L], src:e.src[L], n:e.n }, f2(e.M), f2(e.F), state.t, f2(MODEL.force(e.M, state.t)), f2(lo), f2(hi),
+      e.F >= lo && e.F <= hi ? T().inRange : T().outRange);
+  }
+  function setAngle(v) { v = Math.round(+v); if (!isFinite(v)) return; state.t = Math.max(0, Math.min(MODEL.TMAX, v)); $("angle").value = state.t; render(); }
+  function setMoment(v, keep) { v = +v; if (!isFinite(v)) return; state.M = Math.max(0.5, Math.min(4, Math.round(v*100)/100)); $("moment").value = state.M; $("moment-num").value = f2(state.M); if (!keep) state.ex = null; render(); }
+  $("angle").addEventListener("input", e => setAngle(e.target.value));
+  $("moment").addEventListener("input", e => setMoment(e.target.value));
+  $("moment-num").addEventListener("change", e => setMoment(e.target.value));
+  if (studies.length) {
+    $("ex").hidden = false;
+    studies.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id; b.addEventListener("click", () => { state.ex = s.id; setMoment(s.M, true); }); $("exbtns").appendChild(b); });   // 字由 renderStudy 填
+  }
+  Object.assign(window.PT, { state, setAngle, setMoment, render });
+  render();
+})();
+</script>
+
+<!-- DRAG（可拔）：在示意圖上拖小腿、在曲線上左右拖，都改膝角；只呼叫 PT.setAngle -->
+<script>
+"use strict";
+(() => {
+  if (!window.PT.setAngle) return;
+  const leg = document.getElementById("leg");
+  function toSvg(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+  function bind(svg, angleAt) {
+    let on = false;
+    svg.addEventListener("pointerdown", e => { on = true; svg.setPointerCapture(e.pointerId); PT.setAngle(angleAt(toSvg(svg, e))); });
+    svg.addEventListener("pointermove", e => { if (on) PT.setAngle(angleAt(toSvg(svg, e))); });
+    ["pointerup", "pointercancel"].forEach(n => svg.addEventListener(n, () => { on = false; }));
+  }
+  // 小腿：指尖相對膝的方向 → 膝角（兩段對稱，所以是與垂直線夾角的兩倍）
+  bind(leg, p => { const k = leg.querySelector("#leg-knee"); const kx = +k.getAttribute("cx"), ky = +k.getAttribute("cy"); return 2*Math.atan2(kx - p.x, Math.max(1, p.y - ky))*180/Math.PI; });
+  ["c1", "c2"].forEach(id => { const svg = document.getElementById(id); bind(svg, p => (p.x - +svg.dataset.x0)/(+svg.dataset.x1 - +svg.dataset.x0)*MODEL.TMAX); });
+})();
+</script>
+
+<!-- SLIDE（?slide）：簡報大圖——兩個膝角並排、兩張曲線；數字全由 MODEL 算 -->
+<script>
+"use strict";
+(() => {
+  if (!/[?&]slide\b/.test(location.search)) return;
+  document.body.classList.add("slide");
+  const $ = id => document.getElementById(id);
+  const p = new URLSearchParams(location.search), M = +(p.get("m") || 2);
+  const tA = Math.round(MODEL.tMax), tB = Math.round(MODEL.tMin), FA = MODEL.force(M, tA), FB = MODEL.force(M, tB);
+  $("s-unit").textContent = T().sUnit(f2(M));
+  [[tA, "1", T().sLong], [tB, "2", T().sShort]].forEach(([t, i, tag]) => {
+    $("s-h" + i).innerHTML = T().sHead(t, tag);
+    drawLeg($("s-leg" + i), t, { id:"s" + i, S:14, K:[236, 168], fs:24, fsName:24.5, names:i === "1" && T().bones });
+    $("s-n" + i).innerHTML = T().sNums(f2(MODEL.arm(t)), f2(MODEL.force(M, t)));
+  });
+  $("s-c2t").innerHTML = T().sC2(tB, tA, pct(FB, FA));
+  drawChart($("s-c1"), { fn:MODEL.arm, lo:4.0, hi:5.6, step:0.4, dec:1, color:"#1D2433", fs:22,
+    marks:[{ t:tA, txt:`${f2(MODEL.arm(tA))}` }, { t:tB, txt:`${f2(MODEL.arm(tB))}`, below:true }] });
+  const fF = t => MODEL.force(M, t);
+  drawChart($("s-c2"), Object.assign({ fn:fF, color:"#92242A", fs:22,
+    marks:[{ t:tA, txt:f2(FA) }, { t:tB, txt:f2(FB) }] }, forceRange(M, 4)));
+})();
+</script>
+</body>
+</html>
